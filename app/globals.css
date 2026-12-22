@@ -682,3 +682,38 @@
 
 /* Missing routes: send visitors back to the homepage instead of the default 404 screen. */
 
+
+/* Nayo Crystal: life-number cards use matching crystal photos and page subtitles. */
+.crystal-life-card .crystal-life-image{
+  width:42px;
+  height:42px;
+  margin:0 auto 7px;
+  border-radius:50%;
+  overflow:hidden;
+  display:grid;
+  place-items:center;
+  background:#f5eee9;
+  border:1px solid #eaded6;
+}
+.crystal-life-card .crystal-life-image img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.crystal-life-card .crystal-life-fallback{
+  color:#b98b83;
+  font-family:Georgia,serif;
+  font-size:31px;
+  line-height:1;
+}
+.crystal-life-card span:not(.crystal-life-fallback){
+  display:block;
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+@media(max-width:700px){
+  .crystal-life-card .crystal-life-image{width:36px;height:36px;margin-bottom:5px}
+}

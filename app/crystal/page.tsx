@@ -6,6 +6,7 @@ export const metadata = { title: "Nayo Crystal", description: "Nayo Crystal｜�
 
 type MenuItem = { id: string; label: string; url: string; pageDescription?: string; children?: MenuItem[]; pageLinks?: MenuItem[] };
 type Post = { id: string; title: string; slug: string; excerpt?: string | null; cover_image?: string | null; published_at?: string | null; categories?: { name?: string | null; slug?: string | null } | null };
+type Crystal = { id: string; name: string; image_url?: string | null; life_numbers?: string | null; missing_numbers?: string | null };
 type Product = {
   id: string;
   name: string;
@@ -40,13 +41,15 @@ export default async function Crystal({ searchParams }: { searchParams?: Promise
   let categories: { name: string; slug: string }[] = defaultBlogCategories;
   let articleCategorySlugs: string[] = defaultBlogCategories.map(x => x.slug);
   let products: Product[] = [];
+  let crystals: Crystal[] = [];
 
   if (supabase) {
-    const [settingResult, postResult, categoryResult, productResult] = await Promise.all([
+    const [settingResult, postResult, categoryResult, productResult, crystalResult] = await Promise.all([
       supabase.from("site_settings").select("setting_key,setting_value"),
       supabase.from("posts").select("id,title,slug,excerpt,cover_image,published_at,categories(name,slug)").eq("status", "published").order("published_at", { ascending: false }),
       supabase.from("categories").select("name,slug,type,is_active,sort_order").eq("type", "blog").eq("is_active", true).order("sort_order"),
       supabase.from("products").select("id,name,slug,description,price,image_url,purchase_url,status,sort_order,missing_numbers,category").order("sort_order").order("created_at", { ascending: false }),
+      supabase.from("crystals").select("id,name,image_url,life_numbers,missing_numbers").eq("is_active", true).order("sort_order").order("created_at", { ascending: false }),
     ]);
 
     for (const row of settingResult.data || []) {
@@ -65,12 +68,22 @@ export default async function Crystal({ searchParams }: { searchParams?: Promise
     posts = (postResult.data || []) as Post[];
     if (categoryResult.data?.length) categories = categoryResult.data.map((x: any) => ({ name: x.name, slug: x.slug }));
     products = (productResult.data || []) as Product[];
+    crystals = (crystalResult.data || []) as Crystal[];
   }
 
   if (menu?.pageLinks?.length) lifeLinks = menu.pageLinks;
   const pageTitle = menu?.label || settings.crystal_page_title || "生命靈數 × 水晶";
   const pageDescription = menu?.pageDescription || settings.crystal_page_description || "從缺數認識自己，再挑選適合自己的水晶。";
   const crystalChildren = menu?.children || [];
+  const lifeSubtitle = (number: number) => settings[`life_${number}_subtitle`] || "查看對應水晶";
+  const lifeCrystalImage = (number: number) => {
+    const matched = crystals.find(crystal => {
+      const values = (`${crystal.life_numbers || ""} ${crystal.missing_numbers || ""}`)
+        .split(/[,，\s、/]+/).map(value => value.trim());
+      return values.includes(String(number)) && Boolean(crystal.image_url);
+    });
+    return matched?.image_url || null;
+  };
   const buyMenu = crystalChildren.find(x => x.id === "crystal-buy" || x.url === "/crystal/buy");
   const buyButton = buyMenu?.label ? `${buyMenu.label} →` : "購買須知 →";
   const buyUrl = buyMenu?.url || "/crystal/buy";
@@ -94,9 +107,15 @@ export default async function Crystal({ searchParams }: { searchParams?: Promise
       <div className="category-grid crystal-life-grid">
         {lifeLinks.map((link, index) => (
           <Link className="category crystal-life-card" href={(link.url && !String(link.url).startsWith("#number-")) ? link.url : `/crystal/number/${index + 1}`} key={link.id}>
-            <div className="icon">✦</div>
+            <div className="crystal-life-image">
+              {lifeCrystalImage(index + 1) ? (
+                <img src={lifeCrystalImage(index + 1)!} alt={`生命靈數 ${index + 1} 對應水晶`} />
+              ) : (
+                <span className="crystal-life-fallback" aria-hidden="true">◇</span>
+              )}
+            </div>
             <strong>{link.label}</strong>
-            <span>查看對應內容</span>
+            <span>{lifeSubtitle(index + 1)}</span>
           </Link>
         ))}
       </div>

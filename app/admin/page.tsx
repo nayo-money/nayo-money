@@ -7,7 +7,7 @@ import type { User } from "@supabase/supabase-js";
 const supabase = createClient();
 const adminSupabase = supabase!;
 
-type Tab = "overview" | "home" | "menu" | "footer" | "posts" | "categories" | "crystalPage" | "products" | "promotions" | "about";
+type Tab = "overview" | "home" | "menu" | "footer" | "posts" | "categories" | "crystalPage" | "crystals" | "products" | "promotions" | "about";
 const tabs: { id: Tab; label: string; icon: string }[] = [
   { id: "overview", label: "總覽", icon: "⌂" },
   { id: "home", label: "首頁設定", icon: "✦" },
@@ -16,6 +16,7 @@ const tabs: { id: Tab; label: string; icon: string }[] = [
   { id: "posts", label: "Blog 文章", icon: "✎" },
   { id: "categories", label: "文章分類", icon: "▦" },
   { id: "crystalPage", label: "Crystal 頁面", icon: "◇" },
+  { id: "crystals", label: "水晶資料", icon: "✧" },
   { id: "products", label: "商品", icon: "♢" },
   { id: "about", label: "關於 Nayo", icon: "◎" },
   { id: "promotions", label: "信用卡優惠", icon: "▣" },
@@ -254,6 +255,7 @@ export default function AdminPage() {
         {tab === "posts" && <PostsEditor notify={setMessage} fail={setError} />}
         {tab === "categories" && <CategoriesEditor notify={setMessage} fail={setError} />}
         {tab === "crystalPage" && <CrystalPageEditor notify={setMessage} fail={setError} />}
+        {tab === "crystals" && <CrystalsEditor notify={setMessage} fail={setError} />}
         {tab === "products" && <ProductsEditor notify={setMessage} fail={setError} />}
         {tab === "about" && <AboutEditor notify={setMessage} fail={setError} />}
         {tab === "promotions" && <PromotionsEditor notify={setMessage} fail={setError} />}
@@ -1064,6 +1066,7 @@ export function RichTextEditor({value,onChange,folder="posts"}:{value:string;onC
 }
 
 function CategoriesEditor({notify,fail}:{notify:(s:string)=>void;fail:(s:string)=>void}){return <SimpleCrud table="categories" title="文章分類" fields={[{k:"name",l:"分類名稱"},{k:"slug",l:"Slug"},{k:"description",l:"說明",area:true},{k:"sort_order",l:"排序",number:true}]} notify={notify} fail={fail}/>} 
+function CrystalsEditor({notify,fail}:{notify:(s:string)=>void;fail:(s:string)=>void}){return <SimpleCrud table="crystals" title="水晶資料" fields={[{k:"name",l:"水晶名稱"},{k:"life_numbers",l:"對應生命靈數（例如：1,3,7）"},{k:"missing_numbers",l:"對應缺數（例如：1,3,7）"},{k:"color",l:"水晶色系"},{k:"meaning",l:"水晶介紹／能量意義",area:true},{k:"sort_order",l:"排序",number:true}]} imageFolder="crystals" notify={notify} fail={fail}/>}
 function ProductsEditor({notify,fail}:{notify:(s:string)=>void;fail:(s:string)=>void}){return <SimpleCrud table="products" title="商品" fields={[{k:"name",l:"商品名稱"},{k:"slug",l:"Slug"},{k:"category",l:"商品分類"},{k:"missing_numbers",l:"缺數"},{k:"description",l:"商品介紹",area:true},{k:"price",l:"價格"},{k:"image_url",l:"圖片網址"},{k:"purchase_url",l:"購買連結"},{k:"instagram_url",l:"Instagram 連結"},{k:"sort_order",l:"排序",number:true}]} imageFolder="products" notify={notify} fail={fail}/>} 
 
 function SimpleCrud({table,title,fields,notify,fail,imageFolder}:{table:string;title:string;fields:{k:string;l:string;area?:boolean;number?:boolean}[];notify:(s:string)=>void;fail:(s:string)=>void;imageFolder?:string}){
@@ -1076,7 +1079,7 @@ function SimpleCrud({table,title,fields,notify,fail,imageFolder}:{table:string;t
 }
 
 function CrudList({title,rows,loading,onAdd,onEdit,onDelete,columns}:{title:string;rows:Row[];loading:boolean;onAdd:()=>void;onEdit:(r:Row)=>void;onDelete:(id:string)=>void;columns:string[]}){return <section className="editor"><div className="editor-head"><div><p className="eyebrow">NAYO CMS</p><h2>{title}</h2><p>共 {rows.length} 筆</p></div><button className="primary compact" onClick={onAdd}>＋ 新增</button></div>{loading?<div className="loading-box">載入中…</div>:rows.length===0?<div className="empty-row">目前沒有資料，按右上角「新增」開始建立。</div>:<div className="table-wrap"><table><thead><tr>{columns.map(c=><th key={c}>{labelFor(c)}</th>)}<th>操作</th></tr></thead><tbody>{rows.map(r=><tr key={r.id}>{columns.map(c=><td key={c}>{formatCell(c,r[c])}</td>)}<td><button className="table-btn" onClick={()=>onEdit(r)}>編輯</button><button className="table-btn danger" onClick={()=>onDelete(r.id)}>刪除</button></td></tr>)}</tbody></table></div>}</section>}
-function labelFor(k:string){return ({title:"標題",name:"名稱",status:"狀態",created_at:"建立時間",slug:"Slug",life_numbers:"生命靈數",color:"代表色",missing_numbers:"缺數",category:"分類",bank:"銀行／機構",deadline:"截止期限"} as Row)[k]||k}
+function labelFor(k:string){return ({title:"標題",name:"名稱",status:"狀態",created_at:"建立時間",slug:"Slug",life_numbers:"對應生命靈數",color:"代表色",meaning:"水晶介紹",missing_numbers:"對應缺數",category:"分類",bank:"銀行／機構",deadline:"截止期限"} as Row)[k]||k}
 function formatCell(k:string,v:any){if(v==null)return "—";if(k==="created_at")return new Date(v).toLocaleDateString("zh-TW");if(typeof v==="object")return v.name||"—";return String(v).slice(0,80)}
 function EditorHead({title,onSave,onCancel}:{title:string;onSave:()=>void;onCancel:()=>void}){return <div className="editor-head"><div><p className="eyebrow">NAYO CMS</p><h2>{title}</h2></div><div className="head-actions"><button className="soft-btn" onClick={onCancel}>取消</button><button className="primary compact" onClick={onSave}>儲存</button></div></div>}
 function Field({label,value,onChange,type="text",full=false}:{label:string;value:any;onChange:(v:string)=>void;type?:string;full?:boolean}){return <label className={full?"field-label full":"field-label"}>{label}<input type={type} value={value??""} onChange={e=>onChange(e.target.value)}/></label>}
