@@ -14,6 +14,7 @@ export default function NumberPageEditor({ number }: { number: number }) {
   const defaults: Row = {
     [`life_${number}_title`]: `生命靈數 ${number}`,
     [`life_${number}_subtitle`]: "查看對應水晶",
+    [`life_${number}_crystals`]: "",
     [`life_${number}_content`]: "<h2>生命靈數的特質</h2><p>在這裡整理生命靈數的完整介紹、性格特質、需要補足的能量，以及適合的水晶。</p>",
   };
   const [form, setForm] = useState<Row>(defaults);
@@ -49,7 +50,7 @@ export default function NumberPageEditor({ number }: { number: number }) {
         );
         if (error) throw error;
       }
-      setMessage(`生命靈數 ${number} 內容頁已儲存。`);
+      setMessage(`生命靈數 ${number} 內容頁與對應水晶已儲存。`);
     } catch (e: any) {
       setError(e?.message || "儲存失敗。");
     } finally {
@@ -81,6 +82,14 @@ export default function NumberPageEditor({ number }: { number: number }) {
           <label className="field-label">頁面標題<input className="field" value={form[`life_${number}_title`] || ""} onChange={e => set(`life_${number}_title`, e.target.value)} /></label>
           <label className="field-label">頁面小字<input className="field" value={form[`life_${number}_subtitle`] || ""} onChange={e => set(`life_${number}_subtitle`, e.target.value)} /></label>
           <div className="field-help full">這裡編輯的是點進「生命靈數 {number}」後看到的獨立內容頁，不會改變其他生命靈數頁面。</div>
+          <div className="form-section-title">適合生命靈數 {number} 的水晶</div>
+          <label className="field-label full">對應水晶名稱（直接輸入，不需新增水晶資料）
+            <textarea className="field" rows={5} value={form[`life_${number}_crystals`] || ""} onChange={e => set(`life_${number}_crystals`, e.target.value)} placeholder="請直接輸入，例如：
+紫水晶
+白水晶
+月光石" style={{ minHeight: 130, resize: "vertical", width: "100%" }} />
+          </label>
+          <div className="field-help full">一行輸入一種水晶，也可以用頓號或逗號分隔。按右上方「儲存內容頁」後，前台「適合你的水晶」就會直接顯示這些名稱。這裡不需要先建立水晶品項，也沒有獨立水晶資料管理功能。</div>
           <div className="form-section-title">內容頁正文</div>
           <div className="rich-editor-wrap full">
             <div className="rich-editor-label">生命靈數 {number} 內容</div>

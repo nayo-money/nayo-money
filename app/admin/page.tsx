@@ -7,7 +7,7 @@ import type { User } from "@supabase/supabase-js";
 const supabase = createClient();
 const adminSupabase = supabase!;
 
-type Tab = "overview" | "home" | "menu" | "footer" | "posts" | "categories" | "crystalPage" | "crystals" | "products" | "promotions" | "about";
+type Tab = "overview" | "home" | "menu" | "footer" | "posts" | "categories" | "crystalPage" | "products" | "promotions" | "about";
 const tabs: { id: Tab; label: string; icon: string }[] = [
   { id: "overview", label: "總覽", icon: "⌂" },
   { id: "home", label: "首頁設定", icon: "✦" },
@@ -16,7 +16,6 @@ const tabs: { id: Tab; label: string; icon: string }[] = [
   { id: "posts", label: "Blog 文章", icon: "✎" },
   { id: "categories", label: "文章分類", icon: "▦" },
   { id: "crystalPage", label: "Crystal 頁面", icon: "◇" },
-  { id: "crystals", label: "水晶資料", icon: "✧" },
   { id: "products", label: "商品", icon: "♢" },
   { id: "about", label: "關於 Nayo", icon: "◎" },
   { id: "promotions", label: "信用卡優惠", icon: "▣" },
@@ -255,7 +254,6 @@ export default function AdminPage() {
         {tab === "posts" && <PostsEditor notify={setMessage} fail={setError} />}
         {tab === "categories" && <CategoriesEditor notify={setMessage} fail={setError} />}
         {tab === "crystalPage" && <CrystalPageEditor notify={setMessage} fail={setError} />}
-        {tab === "crystals" && <CrystalsEditor notify={setMessage} fail={setError} />}
         {tab === "products" && <ProductsEditor notify={setMessage} fail={setError} />}
         {tab === "about" && <AboutEditor notify={setMessage} fail={setError} />}
         {tab === "promotions" && <PromotionsEditor notify={setMessage} fail={setError} />}
@@ -1066,7 +1064,6 @@ export function RichTextEditor({value,onChange,folder="posts"}:{value:string;onC
 }
 
 function CategoriesEditor({notify,fail}:{notify:(s:string)=>void;fail:(s:string)=>void}){return <SimpleCrud table="categories" title="文章分類" fields={[{k:"name",l:"分類名稱"},{k:"slug",l:"Slug"},{k:"description",l:"說明",area:true},{k:"sort_order",l:"排序",number:true}]} notify={notify} fail={fail}/>} 
-function CrystalsEditor({notify,fail}:{notify:(s:string)=>void;fail:(s:string)=>void}){return <SimpleCrud table="crystals" title="水晶資料" fields={[{k:"name",l:"水晶名稱"},{k:"life_numbers",l:"對應生命靈數（例如：1,3,7）"},{k:"missing_numbers",l:"對應缺數（例如：1,3,7）"},{k:"color",l:"水晶色系"},{k:"meaning",l:"水晶介紹／能量意義",area:true},{k:"sort_order",l:"排序",number:true}]} imageFolder="crystals" notify={notify} fail={fail}/>}
 function ProductsEditor({notify,fail}:{notify:(s:string)=>void;fail:(s:string)=>void}){return <SimpleCrud table="products" title="商品" fields={[{k:"name",l:"商品名稱"},{k:"slug",l:"Slug"},{k:"category",l:"商品分類"},{k:"missing_numbers",l:"缺數"},{k:"description",l:"商品介紹",area:true},{k:"price",l:"價格"},{k:"image_url",l:"圖片網址"},{k:"purchase_url",l:"購買連結"},{k:"instagram_url",l:"Instagram 連結"},{k:"sort_order",l:"排序",number:true}]} imageFolder="products" notify={notify} fail={fail}/>} 
 
 function SimpleCrud({table,title,fields,notify,fail,imageFolder}:{table:string;title:string;fields:{k:string;l:string;area?:boolean;number?:boolean}[];notify:(s:string)=>void;fail:(s:string)=>void;imageFolder?:string}){
