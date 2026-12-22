@@ -1,23 +1,29 @@
-# NayoMoney 快速選卡｜官方資料蒐集版
+# NayoMoney 官方信用卡回饋蒐集流程（修正版）
 
-## 這版做了什麼
-- 保留原本網站與「快速選卡」介面，不增加信用卡比較功能。
-- 搜尋會把已核對的 `bank_offers` 官方優惠和既有 `promotions` 一起納入。
-- 顯示官方來源連結與最近核對日期；聯盟申辦連結存在 `application_url`，和銀行來源網址分開。
-- 新增 `/api/bank-offers/sync` 抓取端點：依資料庫中的銀行官網來源清單抓取頁面，產生待審核候選資料。
-- 抓取結果不會自動當成已驗證優惠發布，避免只因網頁提到「蝦皮」就錯誤宣稱某張卡有回饋。
+## 這個版本實際做到什麼
+- 另設官方來源、候選資料、已核實優惠三張資料表，不修改既有 `promotions`（首刷禮）資料。
+- `POST /api/bank-offers/sync` 會抓取已啟用來源的網頁，保存頁面文字與偵測到的通路關鍵字，產生「待審核候選」。
+- 快速選卡頁只讀取 `bank_offers` 中 `verification_status='verified'` 的資料。
+- `GET /api/bank-offers/sync` 只顯示端點資訊，不會啟動蒐集。
 
-## 部署步驟
-1. 在 Supabase SQL Editor 執行 `supabase/QUICK_CARD_OFFICIAL_INGESTION.sql`。
-2. 在 Vercel Project Settings → Environment Variables 新增：
-   - `SUPABASE_SERVICE_ROLE_KEY`：Supabase service role key（只能放在伺服器端，絕不可加 `NEXT_PUBLIC_`）。
-   - `BANK_OFFER_SYNC_SECRET`：自訂一組長且隨機的密鑰。
-3. 上傳本 ZIP 內容到 GitHub 專案，commit/push，等待 Vercel 部署完成。
-4. 部署後可用具備密鑰的 POST 請求觸發抓取：`POST https://你的網域/api/bank-offers/sync`，Header：`Authorization: Bearer 你的密鑰`。
-5. 檢查 Supabase 的 `bank_offer_candidates`。候選資料需人工核對活動期間、卡別、通路、回饋比例、上限、登錄/新戶條件及排除項目，再整理到 `bank_offers`，設 `verification_status='verified'` 並填 `verified_at`，才會顯示在快速選卡。
+## 重要限制（請先看）
+**這不是全自動辨識回饋的完成品。** 目前蒐集器會擷取官方網頁文字並偵測通路關鍵字，不會可靠地自動判定每張卡的回饋比例、月上限、活動期限、登錄資格或排除條件；這些候選資料仍需人工核實。部分銀行頁面使用動態載入或阻擋機器人，可能抓取失敗。
 
-## 重要限制
-- 這是可部署的第一階段資料蒐集架構，不是宣稱已涵蓋全台所有銀行，也不是每張卡都能無人值守地解析。銀行官網可能使用 JavaScript、反爬蟲或分散的活動辦法頁面，部分來源需另寫解析器或人工核對。
-- 此版本的抓取器會保存頁面標題、文字與關鍵字候選，不會自動推斷回饋百分比或卡片資格；候選資料不會直接公開顯示。
-- 目前沒有把候選審核介面加進既有 CMS；審核請在 Supabase 管理介面進行。聯盟申辦網址請填在 `bank_offers.application_url`，銀行官方條款網址填在 `source_url`。
-- 不會覆蓋既有 `promotions` 資料。若原本 Supabase schema 未更新，官方優惠查詢會因未建表而暫時略過，既有網站仍可正常顯示。
+此 ZIP 尚未包含候選資料審核介面，也沒有內建排程器；同步必須由管理者透過受保護的 POST 端點觸發，或另行設定安全的排程服務。不要把候選資料直接當成正式回饋發布。
+
+## 部署前必要步驟
+1. 備份正式網站目前的 Git commit 與 Supabase 資料庫。
+2. 先在測試 Supabase 專案執行 `supabase/QUICK_CARD_OFFICIAL_INGESTION.sql`，不要未檢查就直接在正式資料庫執行。
+3. 在伺服器環境變數設定：`SUPABASE_SERVICE_ROLE_KEY`（只能放伺服器端）與 `BANK_OFFER_SYNC_SECRET`（自訂長且隨機的密鑰）。
+4. 確認測試資料庫有來源清單後，呼叫 `POST /api/bank-offers/sync`，並在 Header 傳送 `Authorization: Bearer <BANK_OFFER_SYNC_SECRET>`。
+5. 到 Supabase 的 `bank_offer_candidates` 檢查擷取結果。核對卡別、回饋率、上限、期限、登錄要求與排除條件後，才建立／更新 `bank_offers` 並標記 `verification_status='verified'`。
+6. `application_url` 可填入你自己的申辦／聯盟連結；`source_url` 應保留銀行官方活動來源。
+
+## 不會做的事
+- 不會刪除或覆蓋既有首刷禮資料。
+- 不會把偵測到「蝦皮」字樣直接當成蝦皮回饋。
+- 不會自動產生你的申辦／聯盟連結。
+- 不會保證每個銀行網站都能成功抓取。
+
+## 回滾
+若部署後出現問題，先在 Vercel 回滾到先前正常部署。不要用刪除資料表或清空資料的方式排錯。

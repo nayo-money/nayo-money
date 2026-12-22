@@ -29,6 +29,7 @@ export default function AdminPage() {
   const [checking, setChecking] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [resetBusy, setResetBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -137,6 +138,24 @@ export default function AdminPage() {
     setBusy(false);
   }
 
+  async function sendPasswordReset() {
+    if (!supabase) return;
+    if (!email.trim()) {
+      setError("請先輸入管理員 Email，再點選忘記密碼。");
+      setMessage("");
+      return;
+    }
+    setResetBusy(true);
+    setError("");
+    setMessage("");
+    const { error: resetError } = await adminSupabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    if (resetError) setError(`寄送重設密碼信失敗：${resetError.message}`);
+    else setMessage("已寄出密碼重設信，請到信箱收信。若未收到，請檢查垃圾郵件。");
+    setResetBusy(false);
+  }
+
   async function logout() {
     if (supabase) await adminSupabase.auth.signOut();
     setUser(null);
@@ -195,6 +214,14 @@ export default function AdminPage() {
             disabled={busy || !supabase}
           >
             {busy ? "登入中…" : "登入管理後台"}
+          </button>
+          <button
+            type="button"
+            className="soft-btn"
+            onClick={sendPasswordReset}
+            disabled={resetBusy || !supabase}
+          >
+            {resetBusy ? "寄送中…" : "忘記密碼／寄送重設信"}
           </button>
         </form>
 
